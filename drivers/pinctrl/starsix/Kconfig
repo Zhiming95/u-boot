@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config SPL_PINCTRL_STARSIX
+	bool "Support Pinctrl driver for Starsix SoC in SPL"
+	depends on SPL_PINCTRL_FULL && STARSIX_ZM7110
+	help
+	  Enable support pin control driver for Starsix SoC.
+
+config SPL_PINCTRL_STARSIX_ZM7110
+	bool "Support Pinctrl and GPIO driver for Starsix ZM7110 SoC in SPL"
+	depends on  SPL_PINCTRL_STARSIX
+	help
+	  Enable support pinctrl and gpio driver for Starsix ZM7110 in SPL.
+
+config PINCTRL_STARSIX
+	bool "Pinctrl driver for Starsix SoC"
+	depends on PINCTRL_FULL && STARSIX_ZM7110
+	help
+	  Say yes here to support pin control on the Starsix RISC-V SoC.
+	  This also provides an interface to the GPIO pins not used by other
+	  peripherals supporting inputs, outputs, configuring pull-up/pull-down
+	  and interrupts on input changes.
+
+config PINCTRL_STARSIX_ZM7110
+	bool "Pinctrl and GPIO driver for Starsix ZM7110 SoC"
+	depends on  PINCTRL_STARSIX
+	help
+	  This selects the pinctrl driver for ZM7110 starsix.
