@@ -340,6 +340,13 @@ config STARFIVE_TIMER
 	  Select this to enable support for the timer found on
 	  Starfive SoC.
 
+config STARSIX_TIMER
+	bool "Starsix timer support"
+	depends on TIMER
+	help
+	  Select this to enable support for the timer found on
+	  Starsix SoC.
+
 config GOLDFISH_TIMER
 	bool "Goldfish Timer support"
 	depends on TIMER
