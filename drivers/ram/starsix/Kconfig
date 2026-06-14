@@ -1,0 +1,5 @@
+config SPL_STARSIX_DDR
+	bool "Starsix DDR driver in SPL"
+	depends on SPL_RAM && STARSIX_ZM7110
+	help
+	  This enables DDR support for the platforms based on Starsix ZM7110 SoC.
