@@ -113,3 +113,4 @@ obj-y += mscc_eswitch/
 obj-y += phy/
 obj-y += qe/
 obj-y += ti/
+obj-$(CONFIG_DWC_ETH_QOS_STARSIX) += dwc_eth_qos_starsix.o
