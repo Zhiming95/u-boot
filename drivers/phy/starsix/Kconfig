@@ -1,0 +1,21 @@
+#
+# PHY drivers for Starsix platforms
+#
+
+menu "Starsix PHY driver"
+
+config PHY_STARSIX_ZM7110_PCIE
+	bool "Starsix ZM7110 PCIe 2.0 PHY driver"
+	depends on PHY
+	help
+	  Enable this to support the Starsix ZM7110 PCIE 2.0/USB 3.0 PHY.
+	  Generic PHY driver ZM7110 USB 3.0/ PCIe 2.0.
+
+config PHY_STARSIX_ZM7110_USB2
+	bool "Starsix ZM7110 USB 2.0 PHY driver"
+	depends on PHY
+	help
+	  Enable this to support the Starsix ZM7110 USB 2.0 PHY.
+	  Generic PHY driver ZM7110 USB 2.0.
+
+endmenu
