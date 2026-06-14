@@ -17,6 +17,7 @@ obj-y += adi/
 obj-y += airoha/
 obj-y += analogbits/
 obj-y += imx/
+obj-$(CONFIG_CLK_ZM7110) += starsix/
 obj-$(CONFIG_CLK_JH7110) += starfive/
 obj-y += tegra/
 obj-y += ti/

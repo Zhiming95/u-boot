@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0+
+
+config SPL_CLK_ZM7110
+	bool "SPL clock support for ZM7110"
+	depends on STARSIX_ZM7110 && SPL
+	select SPL_CLK
+	select SPL_CLK_CCF
+	help
+	  This enables SPL DM support for clock driver in ZM7110.
+
+config CLK_ZM7110
+	bool "Starsix ZM7110 clock support"
+	depends on STARSIX_ZM7110
+	select CLK
+	select CLK_CCF
+	help
+	  This enables support clock driver for Starsix ZM7110 SoC platform.
