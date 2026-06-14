@@ -10,3 +10,4 @@ cdns3-$(CONFIG_$(PHASE_)USB_CDNS3_HOST)	+= host.o
 
 obj-$(CONFIG_USB_CDNS3_STARFIVE)	+= cdns3-starfive.o
 obj-$(CONFIG_USB_CDNS3_TI)		+= cdns3-ti.o
+obj-$(CONFIG_USB_CDNS3_STARSIX) += cdns3-starsix.o

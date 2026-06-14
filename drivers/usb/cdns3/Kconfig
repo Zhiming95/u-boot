@@ -57,6 +57,13 @@ config USB_CDNS3_STARFIVE
 	  Say 'Y' here if you are building for Starfive platforms
 	  that contain Cadence USB3 controller core. E.g.: JH7110.
 
+config USB_CDNS3_STARSIX
+	tristate "Cadence USB3 support on Starsix platforms"
+	default y if STARSIX_ZM7110
+	help
+	  Say 'Y' here if you are building for Starsix platforms
+	  that contain Cadence USB3 controller core. E.g.: ZM7110.
+
 config USB_CDNS3_TI
 	tristate "Cadence USB3 support on TI platforms"
 	default USB_CDNS3
