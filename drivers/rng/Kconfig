@@ -112,6 +112,12 @@ config RNG_JH7110
 	help
 	  Enable True Random Number Generator in StarFive JH7110 SoCs.
 
+config RNG_ZM7110
+	bool "Starsix ZM7110 random number generator"
+	depends on DM_RNG
+	help
+	  Enable the Starsix ZM7110 random number generator.
+
 config RNG_TURRIS_RWTM
 	bool "Turris Mox TRNG in Secure Processor"
 	depends on DM_RNG && ARMADA_3700
