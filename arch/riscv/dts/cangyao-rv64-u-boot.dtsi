@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * U-Boot specific additions for the Cangyao RV64 board.
+ *
+ * cangyao-rv64.dts and cangyao-soc.dtsi are imported byte-for-byte from
+ * the Linux kernel tree (arch/riscv/boot/dts/cangyao/) because that set is
+ * the formal hardware contract for this SoC.  They must never be edited
+ * here; qemu/scripts/check-cangyao-dts-sync.sh enforces byte identity.
+ *
+ * Everything U-Boot needs on top of the contract therefore lives in this
+ * fragment, which the build appends automatically (see the
+ * u_boot_dtsi_options rule in scripts/Makefile.lib).
+ */
+
+/*
+ * Pre-relocation markers.  ofnode_pre_reloc() (drivers/core/ofnode.c)
+ * accepts bootph-all / bootph-some-ram / bootph-pre-ram / bootph-pre-sram
+ * in this tree; the legacy "u-boot,dm-pre-reloc" spelling is not used by
+ * any board under arch/riscv/dts.
+ *
+ * The console UART has to bind before relocation, and so does its parent
+ * simple-bus, otherwise the pre-reloc scan never descends into /soc.
+ */
+&{/soc} {
+	bootph-all;
+};
+
+&uart0 {
+	bootph-all;
+};
