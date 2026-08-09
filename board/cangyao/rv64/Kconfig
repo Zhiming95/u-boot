@@ -1,0 +1,31 @@
+if TARGET_CANGYAO_RV64
+
+config SYS_BOARD
+	default "rv64"
+
+config SYS_VENDOR
+	default "cangyao"
+
+config SYS_CPU
+	default "generic"
+
+config SYS_CONFIG_NAME
+	default "cangyao-rv64"
+
+config TEXT_BASE
+	default 0x90000000 if !RISCV_SMODE
+	default 0x90200000 if RISCV_SMODE && ARCH_RV64I
+
+config BOARD_SPECIFIC_OPTIONS # dummy
+	def_bool y
+	select GENERIC_RISCV
+	select OF_HAS_PRIOR_STAGE
+	imply PCI
+	imply PCI_INIT_R
+	imply CMD_PCI
+	imply PCIE_ECAM_GENERIC
+	imply VIRTIO
+	imply VIRTIO_PCI
+	imply VIRTIO_BLK
+
+endif
