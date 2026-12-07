@@ -259,19 +259,23 @@ static int do_mmcrpmb_write(struct cmd_tbl *cmdtp, int flag,
 	void *addr;
 	int n;
 	void *key_addr;
+	long forced_counter = -1;
 	struct mmc *mmc = find_mmc_device(curr_device);
 
-	if (argc != 5)
+	if (argc != 5 && argc != 6)
 		return CMD_RET_USAGE;
 
 	addr = (void *)hextoul(argv[1], NULL);
 	blk = hextoul(argv[2], NULL);
 	cnt = hextoul(argv[3], NULL);
 	key_addr = (void *)hextoul(argv[4], NULL);
+	if (argc == 6)
+		forced_counter = dectoul(argv[5], NULL);
 
 	printf("MMC RPMB write: dev # %d, block # %d, count %d ... ",
 	       curr_device, blk, cnt);
-	n =  mmc_rpmb_write(mmc, addr, blk, cnt, key_addr);
+	n = mmc_rpmb_write_counter(mmc, addr, blk, cnt, key_addr,
+				   forced_counter);
 
 	printf("%d RPMB blocks written: %s\n", n, (n == cnt) ? "OK" : "ERROR");
 	if (n != cnt)
@@ -294,7 +298,7 @@ static int do_mmcrpmb_counter(struct cmd_tbl *cmdtp, int flag,
 static struct cmd_tbl cmd_rpmb[] = {
 	U_BOOT_CMD_MKENT(key, 2, 0, do_mmcrpmb_key, "", ""),
 	U_BOOT_CMD_MKENT(read, 5, 1, do_mmcrpmb_read, "", ""),
-	U_BOOT_CMD_MKENT(write, 5, 0, do_mmcrpmb_write, "", ""),
+	U_BOOT_CMD_MKENT(write, 6, 0, do_mmcrpmb_write, "", ""),
 	U_BOOT_CMD_MKENT(counter, 1, 1, do_mmcrpmb_counter, "", ""),
 };
 
@@ -1350,7 +1354,7 @@ U_BOOT_CMD(
 #endif
 #if CONFIG_IS_ENABLED(CMD_MMC_RPMB)
 	"mmc rpmb read addr blk# cnt [address of auth-key] - block size is 256 bytes\n"
-	"mmc rpmb write addr blk# cnt <address of auth-key> - block size is 256 bytes\n"
+	"mmc rpmb write addr blk# cnt <address of auth-key> [forced-counter] - block size is 256 bytes\n"
 	"mmc rpmb key <address of auth-key> - program the RPMB authentication key.\n"
 	"mmc rpmb counter - read the value of the write counter\n"
 #endif

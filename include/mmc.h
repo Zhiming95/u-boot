@@ -920,6 +920,9 @@ int mmc_rpmb_read(struct mmc *mmc, void *addr, unsigned short blk,
 		  unsigned short cnt, unsigned char *key);
 int mmc_rpmb_write(struct mmc *mmc, void *addr, unsigned short blk,
 		   unsigned short cnt, unsigned char *key);
+int mmc_rpmb_write_counter(struct mmc *mmc, void *addr, unsigned short blk,
+			   unsigned short cnt, unsigned char *key,
+			   long forced_counter);
 
 /**
  * mmc_rpmb_route_frames() - route RPMB data frames

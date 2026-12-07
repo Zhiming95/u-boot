@@ -1,0 +1,11 @@
+# Opt-in native Cangyao SDHCI0 eMMC validation.  Keep this separate from the
+# canonical cangyao-rv64_smode_defconfig, which intentionally has MMC off.
+CONFIG_MMC=y
+CONFIG_MMC_SDHCI=y
+CONFIG_MMC_SDHCI_ZYNQ=y
+CONFIG_ZYNQ_SDHCI_MAX_FREQ=0
+CONFIG_SUPPORT_EMMC_BOOT=y
+CONFIG_SUPPORT_EMMC_RPMB=y
+CONFIG_CMD_MMC=y
+CONFIG_CMD_MMC_RPMB=y
+CONFIG_CMD_EXT4=y

@@ -119,6 +119,28 @@ static int mmc_rpmb_request(struct mmc *mmc, const struct s_rpmb *s,
 	}
 	return 0;
 }
+static int mmc_rpmb_check_response(const struct s_rpmb *s,
+				 unsigned short expected)
+{
+	int ret;
+
+	if (be16_to_cpu(s->request) != expected) {
+#ifdef CONFIG_MMC_RPMB_TRACE
+		printf("%s:response= %x\n", __func__,
+		       be16_to_cpu(s->request));
+#endif
+		return -1;
+	}
+	ret = be16_to_cpu(s->result);
+	if (ret) {
+		printf("%s %s\n", rpmb_err_msg[ret & RPMB_ERR_MSK],
+		       (ret & RPMB_ERR_CNT_EXPIRED) ?
+		       "Write counter has expired" : "");
+	}
+
+	return ret;
+}
+
 static int mmc_rpmb_response(struct mmc *mmc, struct s_rpmb *s,
 			     unsigned short expected)
 {
@@ -150,22 +172,7 @@ static int mmc_rpmb_response(struct mmc *mmc, struct s_rpmb *s,
 		return -1;
 	}
 	/* Check the response and the status */
-	if (be16_to_cpu(s->request) != expected) {
-#ifdef CONFIG_MMC_RPMB_TRACE
-		printf("%s:response= %x\n", __func__,
-		       be16_to_cpu(s->request));
-#endif
-		return -1;
-	}
-	ret = be16_to_cpu(s->result);
-	if (ret) {
-		printf("%s %s\n", rpmb_err_msg[ret & RPMB_ERR_MSK],
-		       (ret & RPMB_ERR_CNT_EXPIRED) ?
-		       "Write counter has expired" : "");
-	}
-
-	/* Return the status of the command */
-	return ret;
+	return mmc_rpmb_check_response(s, expected);
 }
 static int mmc_rpmb_status(struct mmc *mmc, unsigned short expected)
 {
@@ -223,6 +230,35 @@ static void rpmb_hmac(unsigned char *key, unsigned char *buff, int len,
 	/* finish up 2nd pass */
 	sha256_finish(&ctx, output);
 }
+
+static int rpmb_hmac_frames(unsigned char *key, struct s_rpmb *frames,
+			    unsigned int count)
+{
+	const unsigned int frame_hmac_len = RPMB_SZ_DATA + 28;
+	const unsigned int hmac_len = count * frame_hmac_len;
+	unsigned char *hmac_input;
+	unsigned char ret_hmac[RPMB_SZ_MAC];
+	unsigned int i;
+	int ret;
+
+	hmac_input = malloc(hmac_len);
+	if (!hmac_input)
+		return -ENOMEM;
+
+	for (i = 0; i < count; i++) {
+		memcpy(hmac_input + i * frame_hmac_len,
+		       frames[i].data, RPMB_SZ_DATA);
+		memcpy(hmac_input + i * frame_hmac_len + RPMB_SZ_DATA,
+		       frames[count - 1].nonce, frame_hmac_len - RPMB_SZ_DATA);
+	}
+
+	rpmb_hmac(key, hmac_input, hmac_len, ret_hmac);
+	ret = memcmp(ret_hmac, frames[count - 1].mac, RPMB_SZ_MAC);
+	free(hmac_input);
+
+	return ret;
+}
+
 int mmc_rpmb_get_counter(struct mmc *mmc, unsigned long *pcounter)
 {
 	int ret;
@@ -260,7 +296,51 @@ int mmc_rpmb_read(struct mmc *mmc, void *addr, unsigned short blk,
 		  unsigned short cnt, unsigned char *key)
 {
 	ALLOC_CACHE_ALIGN_BUFFER(struct s_rpmb, rpmb_frame, 1);
+	struct s_rpmb *rpmb_request;
+	struct s_rpmb *rpmb_response;
+	unsigned int response_bytes;
+	int ret;
 	int i;
+
+	if (cnt > 1) {
+		response_bytes = cnt * sizeof(*rpmb_response);
+		rpmb_request = memalign(ARCH_DMA_MINALIGN, sizeof(*rpmb_request));
+		rpmb_response = memalign(ARCH_DMA_MINALIGN, response_bytes);
+		if (!rpmb_request || !rpmb_response) {
+			free(rpmb_request);
+			free(rpmb_response);
+			return 0;
+		}
+
+		memset(rpmb_request, 0, sizeof(*rpmb_request));
+		rpmb_request->address = cpu_to_be16(blk);
+		rpmb_request->block_count = cpu_to_be16(cnt);
+		rpmb_request->request = cpu_to_be16(RPMB_REQ_READ_DATA);
+		ret = mmc_rpmb_route_frames(mmc, rpmb_request,
+					    sizeof(*rpmb_request), rpmb_response,
+					    response_bytes);
+		if (ret)
+			goto out;
+		for (i = 0; i < cnt; i++) {
+			ret = mmc_rpmb_check_response(&rpmb_response[i],
+						      RPMB_RESP_READ_DATA);
+			if (ret)
+				goto out;
+		}
+		if (key && rpmb_hmac_frames(key, rpmb_response, cnt)) {
+			printf("MAC error on multi-frame RPMB read\n");
+			ret = -1;
+			goto out;
+		}
+
+		for (i = 0; i < cnt; i++)
+			memcpy(addr + i * RPMB_SZ_DATA, rpmb_response[i].data,
+			       RPMB_SZ_DATA);
+out:
+		free(rpmb_request);
+		free(rpmb_response);
+		return ret ? 0 : cnt;
+	}
 
 	for (i = 0; i < cnt; i++) {
 		/* Fill the request */
@@ -292,12 +372,21 @@ int mmc_rpmb_read(struct mmc *mmc, void *addr, unsigned short blk,
 int mmc_rpmb_write(struct mmc *mmc, void *addr, unsigned short blk,
 		  unsigned short cnt, unsigned char *key)
 {
+	return mmc_rpmb_write_counter(mmc, addr, blk, cnt, key, -1);
+}
+
+int mmc_rpmb_write_counter(struct mmc *mmc, void *addr, unsigned short blk,
+			   unsigned short cnt, unsigned char *key,
+			   long forced_counter)
+{
 	ALLOC_CACHE_ALIGN_BUFFER(struct s_rpmb, rpmb_frame, 1);
 	unsigned long wcount;
 	int i;
 
 	for (i = 0; i < cnt; i++) {
-		if (mmc_rpmb_get_counter(mmc, &wcount)) {
+		if (forced_counter >= 0) {
+			wcount = (unsigned long)forced_counter;
+		} else if (mmc_rpmb_get_counter(mmc, &wcount)) {
 			printf("Cannot read RPMB write counter\n");
 			break;
 		}
